@@ -12,3 +12,6 @@ data/
 *.db-shm
 *.db-wal
 .env
+frontend/node_modules
+frontend/dist
+src/ebay_deal_finder/web/static

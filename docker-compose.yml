@@ -4,8 +4,25 @@ services:
     container_name: ebay-deal-finder
     restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DATABASE_PATH: /app/data/deal_finder.db
     volumes:
       - ./data:/app/data
+
+  ebay-deal-finder-ui:
+    build: .
+    container_name: ebay-deal-finder-ui
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_PATH: /app/data/deal_finder.db
+      MOCK_MODE: ${MOCK_MODE:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+    command: ["ui", "--host", "0.0.0.0", "--port", "8000"]

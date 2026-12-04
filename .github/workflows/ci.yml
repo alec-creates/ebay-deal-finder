@@ -38,3 +38,34 @@ jobs:
 
       - name: Run test suite with coverage
         run: pytest --cov=ebay_deal_finder --cov-report=term-missing
+
+  frontend-lint-test-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Type-check frontend
+        run: npm run typecheck
+
+      - name: Run frontend component tests
+        run: npm test
+
+      - name: Build production frontend bundle
+        run: npm run build
