@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
@@ -21,6 +22,7 @@ from ebay_deal_finder.models import (
     Listing,
     PricingMode,
     SearchSpec,
+    SoldComp,
     WatchConfig,
     WatchPriority,
 )
@@ -60,17 +62,80 @@ class DealFinderService:
         rules_config: RulesConfig | None = None,
         trigger_pipeline: AlertTriggerPipeline | None = None,
     ) -> None:
-        self.settings = settings
+        self.settings = settings.model_copy(deep=True)
         self.repo = repo
         self.browse_provider = browse_provider
         self.sold_provider = sold_provider
-        self.rules_config = rules_config or settings.build_rules_config()
+        self._explicit_rules_config = rules_config is not None
+        self._custom_ranker = ranker is not None
+        self._apply_persisted_settings()
+        self.rules_config = rules_config or self.settings.build_rules_config()
         self.normalizer = QueryNormalizer(rules_config=self.rules_config)
         self.comp_filter = CompFilter(rules_config=self.rules_config)
         self.ranker: DealRanker = ranker or RuleBasedDealScorer(rules_config=self.rules_config)
         self.trigger_pipeline = trigger_pipeline or AlertTriggerPipeline()
         self.advisor = MarketAdvisor()
         self.manual_importer = ManualImportSoldCompsProvider(repo)
+
+    def _apply_persisted_settings(self) -> None:
+        """Overlay persisted key-value runtime settings from SQLite onto `self.settings`."""
+        try:
+            stored = self.repo.get_all_settings()
+        except Exception:
+            return
+        if not stored:
+            return
+
+        def _parse_bool(val: str) -> bool:
+            return val.strip().lower() in {"1", "true", "yes", "on"}
+
+        if "zip_code" in stored:
+            self.settings.default_zip_code = stored["zip_code"]
+        if "radius_miles" in stored:
+            with contextlib.suppress(ValueError):
+                self.settings.default_radius_miles = int(stored["radius_miles"])
+        if "timezone" in stored:
+            self.settings.timezone = stored["timezone"]
+        if "quiet_hours_enabled" in stored:
+            self.settings.quiet_hours_enabled = _parse_bool(stored["quiet_hours_enabled"])
+        if "quiet_hours_start" in stored:
+            with contextlib.suppress(ValueError):
+                self.settings.quiet_hours_start = int(stored["quiet_hours_start"])
+        if "quiet_hours_end" in stored:
+            with contextlib.suppress(ValueError):
+                self.settings.quiet_hours_end = int(stored["quiet_hours_end"])
+        if "quiet_hours_bypass_steals" in stored:
+            self.settings.quiet_hours_bypass_steals = _parse_bool(
+                stored["quiet_hours_bypass_steals"]
+            )
+        if "quiet_hours_bypass_urgent_auctions" in stored:
+            self.settings.quiet_hours_bypass_urgent_auctions = _parse_bool(
+                stored["quiet_hours_bypass_urgent_auctions"]
+            )
+        for key, attr in (
+            ("rule_steal_discount_pct", "rule_steal_discount_pct"),
+            ("rule_good_deal_discount_pct", "rule_good_deal_discount_pct"),
+            ("rule_min_similarity", "rule_min_similarity"),
+            ("rule_min_seller_feedback_pct", "rule_min_seller_feedback_pct"),
+            ("realert_min_price_drop_pct", "realert_min_price_drop_pct"),
+        ):
+            if key in stored:
+                with contextlib.suppress(ValueError):
+                    setattr(self.settings, attr, float(stored[key]))
+        if "rule_min_seller_feedback_score" in stored:
+            with contextlib.suppress(ValueError):
+                self.settings.rule_min_seller_feedback_score = int(
+                    stored["rule_min_seller_feedback_score"]
+                )
+
+    def _rebuild_rule_pipelines(self) -> None:
+        """Rebuild rule pipelines when thresholds change at runtime."""
+        if not self._explicit_rules_config:
+            self.rules_config = self.settings.build_rules_config()
+            self.normalizer = QueryNormalizer(rules_config=self.rules_config)
+            self.comp_filter = CompFilter(rules_config=self.rules_config)
+            if not self._custom_ranker:
+                self.ranker = RuleBasedDealScorer(rules_config=self.rules_config)
 
     def get_location(self) -> tuple[str, int]:
         """Return effective `(zip_code, radius_miles)` from DB or `.env` defaults."""
@@ -82,7 +147,78 @@ class DealFinderService:
     def update_location(self, zip_code: str, radius_miles: int) -> tuple[str, int]:
         """Persist updated ZIP code and pickup radius at runtime."""
         self.repo.set_location_defaults(zip_code, radius_miles)
+        self.settings.default_zip_code = zip_code
+        self.settings.default_radius_miles = radius_miles
         return zip_code, radius_miles
+
+    def update_runtime_settings(
+        self,
+        *,
+        zip_code: str | None = None,
+        radius_miles: int | None = None,
+        timezone: str | None = None,
+        quiet_hours_enabled: bool | None = None,
+        quiet_hours_start: int | None = None,
+        quiet_hours_end: int | None = None,
+        quiet_hours_bypass_steals: bool | None = None,
+        quiet_hours_bypass_urgent_auctions: bool | None = None,
+        rule_steal_discount_pct: float | None = None,
+        rule_good_deal_discount_pct: float | None = None,
+        rule_min_similarity: float | None = None,
+        rule_min_seller_feedback_pct: float | None = None,
+        rule_min_seller_feedback_score: int | None = None,
+        realert_min_price_drop_pct: float | None = None,
+    ) -> None:
+        """Persist runtime settings to SQLite and apply immediately to the live engine."""
+        updates: dict[str, str] = {}
+        if zip_code is not None:
+            updates["zip_code"] = zip_code
+            self.settings.default_zip_code = zip_code
+        if radius_miles is not None:
+            updates["radius_miles"] = str(radius_miles)
+            self.settings.default_radius_miles = radius_miles
+        if timezone is not None:
+            ZoneInfo(timezone)  # validate IANA timezone name
+            updates["timezone"] = timezone
+            self.settings.timezone = timezone
+        if quiet_hours_enabled is not None:
+            updates["quiet_hours_enabled"] = "true" if quiet_hours_enabled else "false"
+            self.settings.quiet_hours_enabled = quiet_hours_enabled
+        if quiet_hours_start is not None:
+            updates["quiet_hours_start"] = str(quiet_hours_start)
+            self.settings.quiet_hours_start = quiet_hours_start
+        if quiet_hours_end is not None:
+            updates["quiet_hours_end"] = str(quiet_hours_end)
+            self.settings.quiet_hours_end = quiet_hours_end
+        if quiet_hours_bypass_steals is not None:
+            updates["quiet_hours_bypass_steals"] = "true" if quiet_hours_bypass_steals else "false"
+            self.settings.quiet_hours_bypass_steals = quiet_hours_bypass_steals
+        if quiet_hours_bypass_urgent_auctions is not None:
+            updates["quiet_hours_bypass_urgent_auctions"] = (
+                "true" if quiet_hours_bypass_urgent_auctions else "false"
+            )
+            self.settings.quiet_hours_bypass_urgent_auctions = quiet_hours_bypass_urgent_auctions
+        if rule_steal_discount_pct is not None:
+            updates["rule_steal_discount_pct"] = str(rule_steal_discount_pct)
+            self.settings.rule_steal_discount_pct = rule_steal_discount_pct
+        if rule_good_deal_discount_pct is not None:
+            updates["rule_good_deal_discount_pct"] = str(rule_good_deal_discount_pct)
+            self.settings.rule_good_deal_discount_pct = rule_good_deal_discount_pct
+        if rule_min_similarity is not None:
+            updates["rule_min_similarity"] = str(rule_min_similarity)
+            self.settings.rule_min_similarity = rule_min_similarity
+        if rule_min_seller_feedback_pct is not None:
+            updates["rule_min_seller_feedback_pct"] = str(rule_min_seller_feedback_pct)
+            self.settings.rule_min_seller_feedback_pct = rule_min_seller_feedback_pct
+        if rule_min_seller_feedback_score is not None:
+            updates["rule_min_seller_feedback_score"] = str(rule_min_seller_feedback_score)
+            self.settings.rule_min_seller_feedback_score = rule_min_seller_feedback_score
+        if realert_min_price_drop_pct is not None:
+            updates["realert_min_price_drop_pct"] = str(realert_min_price_drop_pct)
+            self.settings.realert_min_price_drop_pct = realert_min_price_drop_pct
+
+        self.repo.set_settings(updates)
+        self._rebuild_rule_pipelines()
 
     def is_quiet_hours(self, now: datetime | None = None) -> bool:
         """Check whether current local time falls inside configured quiet hours."""
@@ -105,16 +241,18 @@ class DealFinderService:
         active_listings: list[Listing],
         extra_excludes: list[str] | None = None,
         use_cache: bool = True,
+        filtered_comps: list[SoldComp] | None = None,
     ) -> dict[ConditionTier, CompStats]:
         if use_cache:
             cached = self.repo.get_cached_comp_stats(spec.query_key)
             if cached:
                 return cached
 
-        raw_comps = await self.sold_provider.get_sold_comps(spec, limit=80)
-        filtered_comps = self.comp_filter.filter_comps(
-            raw_comps, spec, extra_excludes=extra_excludes
-        )
+        if filtered_comps is None:
+            raw_comps = await self.sold_provider.get_sold_comps(spec, limit=80)
+            filtered_comps = self.comp_filter.filter_comps(
+                raw_comps, spec, extra_excludes=extra_excludes
+            )
 
         active_bins_by_tier: dict[ConditionTier, list[float]] = {}
         for item in active_listings:
@@ -172,11 +310,17 @@ class DealFinderService:
         )
         active_listings = [listing for listing, _ in filtered_pairs]
 
+        raw_comps = await self.sold_provider.get_sold_comps(spec, limit=80)
+        filtered_comps = self.comp_filter.filter_comps(
+            raw_comps, spec, extra_excludes=extra_excludes
+        )
+
         stats_by_condition = await self._compute_stats(
             spec,
             active_listings,
             extra_excludes=extra_excludes,
             use_cache=use_cache,
+            filtered_comps=filtered_comps,
         )
 
         scored_deals = []
@@ -201,12 +345,14 @@ class DealFinderService:
             zip_code=eff_zip,
             radius_miles=eff_radius,
         )
+        sorted_comps = sorted(filtered_comps, key=lambda c: c.sold_date)
 
         return CheckReport(
             spec=spec,
             zip_code=eff_zip,
             radius_miles=eff_radius,
             comp_stats_by_condition=stats_by_condition,
+            sold_comps=sorted_comps,
             scored_deals=scored_deals,
             price_high_tip=price_high_tip,
             alternatives=alternatives,
@@ -220,6 +366,7 @@ class DealFinderService:
         *,
         priority: WatchPriority = WatchPriority.NORMAL,
         manual_max_landed: float | None = None,
+        condition_tiers: list[ConditionTier] | None = None,
         zip_code: str | None = None,
         radius_miles: int | None = None,
         extra_excludes: list[str] | None = None,
@@ -234,11 +381,21 @@ class DealFinderService:
                 + [e.strip().lower() for e in (extra_excludes or []) if e.strip()]
             )
         )
+        tiers = (
+            condition_tiers
+            if condition_tiers
+            else [
+                ConditionTier.NEW,
+                ConditionTier.OPEN_BOX_REFURB,
+                ConditionTier.USED,
+            ]
+        )
         watch = WatchConfig(
             raw_query=raw_query.strip(),
             spec=spec,
             include_keywords=spec.include_keywords,
             exclude_keywords=merged_excludes,
+            condition_tiers=tiers,
             zip_code=zip_code or default_zip,
             radius_miles=radius_miles if radius_miles is not None else default_radius,
             pricing_mode=(

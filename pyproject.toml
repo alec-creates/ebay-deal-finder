@@ -25,10 +25,12 @@ classifiers = [
 dependencies = [
     "apscheduler>=3.10.4,<4.0.0",
     "discord.py>=2.4.0,<3.0.0",
+    "fastapi>=0.115.0,<1.0.0",
     "httpx>=0.27.0,<1.0.0",
     "pydantic>=2.9.0,<3.0.0",
     "pydantic-settings>=2.5.0,<3.0.0",
     "sqlalchemy>=2.0.35,<3.0.0",
+    "uvicorn>=0.32.0,<1.0.0",
 ]
 
 [project.optional-dependencies]
@@ -43,6 +45,9 @@ dev = [
 
 [project.scripts]
 ebay-deal-finder = "ebay_deal_finder.cli:main"
+
+[tool.hatch.build]
+artifacts = ["src/ebay_deal_finder/web/static/**"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ebay_deal_finder"]

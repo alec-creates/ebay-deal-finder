@@ -4,7 +4,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An **alert-only** eBay deal finder and price tracker built for local execution on a PC (Docker or plain Python + SQLite). Send a product idea, exact model, or OEM part number in Discord—like `32GB DDR5 6000 CL30 RAM`, `NA Miata hardtops`, `Arc'teryx Atom LT jacket M`, or `NA01-R1-810`—and get fair-market comparable pricing, outlier-cleaned Buy It Now deal verdicts, ending-auction alerts with a **Max Recommended Bid**, local-pickup radius matching, and category-routed cross-marketplace links.
+An **alert-only** eBay deal finder and price tracker built for local execution on a PC (Docker or plain Python + SQLite). Run it through the **local web dashboard**, **Discord bot**, or **CLI**—enter a product idea, exact model, or OEM part number like `32GB DDR5 6000 CL30 RAM`, `NA Miata hardtops`, `Arc'teryx Atom LT jacket M`, or `NA01-R1-810`—and get fair-market comparable pricing, outlier-cleaned Buy It Now deal verdicts with a transparent rule breakdown, ending-auction alerts with a **Max Recommended Bid**, local-pickup radius matching, and category-routed cross-marketplace links.
 
 > **Strictly alert-only:** This application never places bids, submits offers, or purchases items. Every alert provides a direct eBay listing link and a transparent breakdown so you always decide manually.
 
@@ -16,6 +16,7 @@ An **alert-only** eBay deal finder and price tracker built for local execution o
 - **Condition-Normalized Comparable Pricing:** Buckets comps into `New`, `Open Box / Like New`, `Refurbished`, and `Used`, strips junk/parts-only/empty-box listings, removes outliers via **Modified Z-Score (MAD)** (with an IQR fallback when MAD = 0), and applies exponential recency decay (30d / 60d / 90d half-life by category).
 - **Auction & Buy It Now Support:** Explicitly queries `buyingOptions:{AUCTION|FIXED_PRICE}` on the eBay Browse API, polls ending auctions with `fieldgroups=COMPACT`, tracks bid velocity, and computes a **Max Recommended Bid** anchored to condition-matched comps.
 - **Local-Pickup Radius Awareness:** Defaults to ZIP **`42001`** with a **20-mile** pickup radius (configurable in `.env`, adjustable live via `/location`, and overridable per watch), passing `X-EBAY-C-ENDUSERCTX` for accurate landed shipping estimates and highlighting nearby bulky/auto-parts pickups.
+- **Local Web Dashboard (`FastAPI` + `React` + `TypeScript` + `Vite`):** Runs on `127.0.0.1:8000` alongside the Discord bot from a single command (`ebay-deal-finder ui`), sharing the same `DealFinderService` and SQLite database. Includes Deal Check with interactive sold-comps charts and transparent rule-by-rule score breakdowns, Watchlist CRUD, Alerts Feed with feedback/outcome logging, Sold Comps CSV/paste import, and live Settings persistence.
 - **Interactive Discord Bot (`discord.py`):** Slash commands (`/check`, `/watch`, `/list`, `/unwatch`, `/tune`, `/location`, `/import_comps`, `/outcome`), rich embeds, and interactive alert buttons (**View on eBay**, **Thumbs Up**, **Thumbs Down**, **Exclude Word**, **Snooze 24h**, **Edit Max Price**).
 - **ML-Ready Architecture:** Every scored deal builds a flat numerical `DealFeatures` snapshot, every emitted alert is logged to SQLite (`alert_feedback_log`) alongside thumbs up/down feedback and outcomes, and the `DealRanker` protocol lets you swap in a locally trained ranker later without changing the pipeline.
 
@@ -25,8 +26,10 @@ An **alert-only** eBay deal finder and price tracker built for local execution o
 
 ```mermaid
 flowchart LR
-    U[Discord User / CLI] --> B[Discord Bot & Views]
+    U[Discord User / CLI / Browser] --> B[Discord Bot & Views]
+    U --> W[FastAPI + React Web UI\n127.0.0.1:8000]
     B --> S[DealFinderService]
+    W --> S
     SCH[APScheduler Tiers\n10m / 30m / 120m BIN\n5m Auction Fast-Poll] --> S
 
     S --> N[1. QueryNormalizer\nOrdered Rules]
@@ -43,6 +46,54 @@ flowchart LR
 
     S --> DB[(SQLite WAL\nwatches, sold_comps,\nalerted_items, observed_auctions,\nalert_feedback_log)]
     A --> B
+```
+
+---
+
+## Local Web Dashboard
+
+The local dashboard runs on your PC (`127.0.0.1:8000` by default) from a single Python process that serves both the FastAPI JSON API and the compiled React SPA, reusing `DealFinderService` and the shared SQLite database with zero duplicated scoring logic.
+
+### Features
+
+- **Deal Check & Market Comps:** Enter any part number, hardware spec, garment + size, or search idea to inspect the normalized query and matched rules, outlier-filtered sold-comps price-history chart (with P25/Median bands and MAD outlier toggle), Top Buy It Now deals with a transparent rule-by-rule score breakdown, Ending-Soon Auctions with a live countdown and **Max Recommended Bid**, Price-High Tips, alternatives, and cross-marketplace links.
+- **Watchlist Management:** Create, edit, pause/resume, sweep, or delete recurring watches with max landed price, condition tiers, priority tier, pickup radius, and negative keyword exclusions.
+- **Alerts Feed & Feedback:** Review alert history with one-click **Good Deal / Bad Deal** votes and outcome logging (`bought`, `passed`, `missed`, `bad_match`) to grow your local training dataset.
+- **Import Sold Comps:** Paste comma/newline-separated landed prices or upload/paste a CSV (e.g., from Terapeak) directly into SQLite.
+- **Live Settings:** Adjust default ZIP (`42001`), local-pickup radius (`20 mi`), quiet hours, and scoring thresholds in the UI with immediate SQLite persistence.
+
+### Screenshots (Mock Mode)
+
+#### Deal Check, Sold Comps Chart, Score Breakdown & Ending Auctions
+
+![Deal Check Dashboard](docs/images/dashboard-check.png)
+
+#### Watchlist Management
+
+![Watchlist Dashboard](docs/images/dashboard-watchlist.png)
+
+#### Alerts Feed & Outcome Tracking
+
+![Alerts Feed Dashboard](docs/images/dashboard-alerts.png)
+
+### Running the Web UI Locally
+
+Build the frontend bundle once, then launch the dashboard in zero-key mock mode (auto-seeds sample watches and alerts into an empty database):
+
+```bash
+cd frontend && npm ci && npm run build && cd ..
+ebay-deal-finder ui --mock
+# Open http://127.0.0.1:8000
+```
+
+For frontend development with hot module reload alongside the FastAPI backend:
+
+```bash
+# Terminal 1: FastAPI backend on http://127.0.0.1:8000
+ebay-deal-finder ui --mock
+
+# Terminal 2: Vite dev server on http://127.0.0.1:5173 (proxies /api to :8000)
+cd frontend && npm run dev
 ```
 
 ---
@@ -153,7 +204,14 @@ ebay-deal-finder run
 
 ### 3. Run with Docker
 
+The multi-stage `Dockerfile` builds the React frontend and bundles it into the Python image. `docker-compose.yml` defines both the Discord bot (`ebay-deal-finder`) and the local web dashboard (`ebay-deal-finder-ui`, bound strictly to `127.0.0.1:8000`) sharing `./data/deal_finder.db`:
+
 ```bash
+# Zero-key dashboard demo in Docker (no .env required)
+MOCK_MODE=true docker compose up --build ebay-deal-finder-ui
+# Open http://127.0.0.1:8000
+
+# Run both the Discord bot and local web dashboard with live credentials
 cp .env.example .env
 # Fill in your credentials in .env
 docker compose up -d --build
@@ -209,15 +267,19 @@ Alert #14 | Watch #2 | Alert-only: never auto-bids or auto-buys.
 ## Development & Testing
 
 ```bash
-# Lint & format check
+# Python: lint, format, strict mypy, and pytest with coverage (offline, zero API keys)
 ruff check src tests
 ruff format --check src tests
-
-# Strict type checking
 mypy src
-
-# Full test suite with coverage (runs offline with zero API keys)
 pytest --cov=ebay_deal_finder --cov-report=term-missing
+
+# Frontend: lint, TypeScript check, Vitest component tests, and production bundle
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
 ---

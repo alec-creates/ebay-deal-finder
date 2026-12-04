@@ -264,6 +264,15 @@ class DealFeatures(BaseModel):
     manual_target_used: bool = False
 
 
+class RuleContribution(BaseModel):
+    """Single scoring rule contribution for transparent score breakdowns."""
+
+    rule: str
+    delta: float
+    detail: str
+    kind: str = "score"  # "score" | "penalty" | "info"
+
+
 class ScoredDeal(BaseModel):
     """Scored evaluation of a single active listing."""
 
@@ -282,6 +291,7 @@ class ScoredDeal(BaseModel):
     is_local_pickup_within_radius: bool | None = None
     features: DealFeatures | None = None
     applied_rules: list[str] = Field(default_factory=list)
+    rule_breakdown: list[RuleContribution] = Field(default_factory=list)
     scorer_name: str = "rule_based_v1"
 
 
@@ -320,6 +330,7 @@ class CheckReport(BaseModel):
     zip_code: str
     radius_miles: int
     comp_stats_by_condition: dict[ConditionTier, CompStats] = Field(default_factory=dict)
+    sold_comps: list[SoldComp] = Field(default_factory=list)
     scored_deals: list[ScoredDeal] = Field(default_factory=list)
     price_high_tip: PriceHighTip | None = None
     alternatives: list[AlternativeSuggestion] = Field(default_factory=list)

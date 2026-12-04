@@ -30,6 +30,12 @@ data/
 *.sqlite
 *.sqlite3
 
+# Frontend build artifacts & dependencies
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+src/ebay_deal_finder/web/static/
+
 # IDEs & OS
 .vscode/
 .idea/

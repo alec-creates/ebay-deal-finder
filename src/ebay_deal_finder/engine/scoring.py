@@ -24,6 +24,7 @@ from ebay_deal_finder.models import (
     DealFeatures,
     DealVerdict,
     Listing,
+    RuleContribution,
     ScoredDeal,
     SearchSpec,
     SoldComp,
@@ -326,6 +327,7 @@ class ScoringContext:
     risk_penalty: float = 0.0
     warnings: list[str] = field(default_factory=list)
     applied_rules: list[str] = field(default_factory=list)
+    rule_breakdown: list[RuleContribution] = field(default_factory=list)
     is_local_pickup_within_radius: bool | None = None
     damage_cue_count: int = 0
 
@@ -352,7 +354,16 @@ class BaseDiscountScoringRule:
         self.enabled = enabled
 
     def apply(self, ctx: ScoringContext) -> bool:
+        delta = round(ctx.discount_pct * 1.6, 1)
         ctx.score = 50.0 + (ctx.discount_pct * 1.6)
+        ctx.rule_breakdown.append(
+            RuleContribution(
+                rule=self.name,
+                delta=delta,
+                detail=f"Base 50.0 + ({ctx.discount_pct:+.1f}% vs ${ctx.median_price:.2f} median x 1.6)",
+                kind="score",
+            )
+        )
         return True
 
 
@@ -368,9 +379,25 @@ class ConfidenceAdjustmentRule:
     def apply(self, ctx: ScoringContext) -> bool:
         if ctx.confidence == ConfidenceLevel.HIGH:
             ctx.score += 5.0
+            ctx.rule_breakdown.append(
+                RuleContribution(
+                    rule=self.name,
+                    delta=5.0,
+                    detail="High comp confidence (n >= 10)",
+                    kind="score",
+                )
+            )
             return True
         if ctx.confidence == ConfidenceLevel.LOW:
             ctx.score -= 8.0
+            ctx.rule_breakdown.append(
+                RuleContribution(
+                    rule=self.name,
+                    delta=-8.0,
+                    detail="Low comp confidence (fewer than 5 sold comps)",
+                    kind="penalty",
+                )
+            )
             return True
         return False
 
@@ -391,14 +418,38 @@ class LocalPickupRadiusRule:
             within = ctx.listing.distance_miles <= ctx.radius_miles
             ctx.is_local_pickup_within_radius = within
             if not within:
-                ctx.warnings.append(
-                    f"Local pickup only ({ctx.listing.distance_miles:.0f} mi away > {ctx.radius_miles} mi radius)"
-                )
+                msg = f"Local pickup only ({ctx.listing.distance_miles:.0f} mi away > {ctx.radius_miles} mi radius)"
+                ctx.warnings.append(msg)
                 ctx.risk_penalty += ctx.config.penalty_out_of_radius
+                ctx.rule_breakdown.append(
+                    RuleContribution(
+                        rule=self.name,
+                        delta=-ctx.config.penalty_out_of_radius,
+                        detail=msg,
+                        kind="penalty",
+                    )
+                )
                 return True
+            ctx.rule_breakdown.append(
+                RuleContribution(
+                    rule=self.name,
+                    delta=0.0,
+                    detail=f"Local pickup within radius ({ctx.listing.distance_miles:.1f} mi <= {ctx.radius_miles} mi)",
+                    kind="info",
+                )
+            )
             return False
-        ctx.warnings.append("Local pickup only — verify seller distance")
+        msg = "Local pickup only — verify seller distance"
+        ctx.warnings.append(msg)
         ctx.risk_penalty += 5.0
+        ctx.rule_breakdown.append(
+            RuleContribution(
+                rule=self.name,
+                delta=-5.0,
+                detail=msg,
+                kind="penalty",
+            )
+        )
         return True
 
 
@@ -414,16 +465,30 @@ class SellerReputationRule:
     def apply(self, ctx: ScoringContext) -> bool:
         fired = False
         if ctx.listing.seller.feedback_percentage < ctx.config.min_seller_feedback_pct:
-            ctx.warnings.append(
-                f"Low seller feedback ({ctx.listing.seller.feedback_percentage:.1f}%)"
-            )
+            msg = f"Low seller feedback ({ctx.listing.seller.feedback_percentage:.1f}%)"
+            ctx.warnings.append(msg)
             ctx.risk_penalty += ctx.config.penalty_low_feedback_pct
+            ctx.rule_breakdown.append(
+                RuleContribution(
+                    rule=self.name,
+                    delta=-ctx.config.penalty_low_feedback_pct,
+                    detail=msg,
+                    kind="penalty",
+                )
+            )
             fired = True
         if ctx.listing.seller.feedback_score < ctx.config.min_seller_feedback_score:
-            ctx.warnings.append(
-                f"New/low-volume seller ({ctx.listing.seller.feedback_score} feedback)"
-            )
+            msg = f"New/low-volume seller ({ctx.listing.seller.feedback_score} feedback)"
+            ctx.warnings.append(msg)
             ctx.risk_penalty += ctx.config.penalty_low_feedback_score
+            ctx.rule_breakdown.append(
+                RuleContribution(
+                    rule=self.name,
+                    delta=-ctx.config.penalty_low_feedback_score,
+                    detail=msg,
+                    kind="penalty",
+                )
+            )
             fired = True
         return fired
 
@@ -442,8 +507,17 @@ class ReturnsPolicyRule:
             Category.PC_HARDWARE,
             Category.APPAREL,
         }:
-            ctx.warnings.append("Returns not accepted")
+            msg = "Returns not accepted"
+            ctx.warnings.append(msg)
             ctx.risk_penalty += ctx.config.penalty_no_returns
+            ctx.rule_breakdown.append(
+                RuleContribution(
+                    rule=self.name,
+                    delta=-ctx.config.penalty_no_returns,
+                    detail=msg,
+                    kind="penalty",
+                )
+            )
             return True
         return False
 
@@ -463,8 +537,17 @@ class TitleDamageCueRule:
         ctx.damage_cue_count = len(found)
         if not found:
             return False
-        ctx.warnings.append(f"Condition cue in title: {', '.join(found[:2])}")
+        msg = f"Condition cue in title: {', '.join(found[:2])}"
+        ctx.warnings.append(msg)
         ctx.risk_penalty += ctx.config.penalty_damage_cue
+        ctx.rule_breakdown.append(
+            RuleContribution(
+                rule=self.name,
+                delta=-ctx.config.penalty_damage_cue,
+                detail=msg,
+                kind="penalty",
+            )
+        )
         return True
 
 
@@ -683,6 +766,7 @@ class RuleBasedDealScorer:
             is_local_pickup_within_radius=ctx.is_local_pickup_within_radius,
             features=features,
             applied_rules=ctx.applied_rules,
+            rule_breakdown=ctx.rule_breakdown,
             scorer_name=self.name,
         )
 
