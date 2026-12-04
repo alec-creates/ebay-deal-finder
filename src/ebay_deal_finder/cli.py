@@ -135,6 +135,29 @@ def build_parser() -> argparse.ArgumentParser:
         "--mock", action="store_true", help="Use offline fixtures instead of live eBay API"
     )
 
+    ui_p = sub.add_parser("ui", help="Start the local web dashboard and API server.")
+    ui_p.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host interface to bind (default: 127.0.0.1)",
+    )
+    ui_p.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Port to listen on (default: 8000)",
+    )
+    ui_p.add_argument(
+        "--mock",
+        action="store_true",
+        help="Run with offline mock fixtures (zero API keys required)",
+    )
+    ui_p.add_argument(
+        "--no-seed-demo",
+        action="store_true",
+        help="Do not auto-seed sample watches/alerts when starting an empty mock-mode database",
+    )
+
     return parser
 
 
@@ -220,6 +243,30 @@ def main(argv: list[str] | None = None) -> int:
         service = build_service(settings, force_mock=args.mock)
         bot = DealFinderBot(service=service)
         bot.run(settings.discord_bot_token)
+        return 0
+
+    if args.command == "ui":
+        import uvicorn
+
+        from ebay_deal_finder.web.app import create_app
+
+        service = build_service(settings, force_mock=args.mock)
+        use_mock = (
+            args.mock or settings.mock_mode or service.browse_provider.name.startswith("mock")
+        )
+        app = create_app(
+            service,
+            seed_demo_if_empty=use_mock and not args.no_seed_demo,
+            close_repo_on_shutdown=True,
+        )
+        mode_label = "mock fixtures" if use_mock else "live eBay Browse API"
+        print(f"Starting eBay Deal Finder UI at http://{args.host}:{args.port} ({mode_label})")
+        uvicorn.run(
+            app,
+            host=args.host,
+            port=args.port,
+            log_level=settings.log_level.lower(),
+        )
         return 0
 
     return 0

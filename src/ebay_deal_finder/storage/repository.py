@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, delete, event, select
+from sqlalchemy import create_engine, delete, event, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -104,6 +104,27 @@ class DatabaseRepository:
                 row.updated_at = datetime.now(UTC)
             session.commit()
 
+    def get_all_settings(self) -> dict[str, str]:
+        """Return all persisted key-value runtime settings."""
+        with self._session() as session:
+            rows = session.scalars(select(UserSettingRow)).all()
+            return {row.key: row.value for row in rows}
+
+    def set_settings(self, updates: dict[str, str]) -> None:
+        """Atomically persist multiple runtime setting overrides."""
+        if not updates:
+            return
+        now = datetime.now(UTC)
+        with self._session() as session:
+            for key, value in updates.items():
+                row = session.get(UserSettingRow, key)
+                if row is None:
+                    session.add(UserSettingRow(key=key, value=value, updated_at=now))
+                else:
+                    row.value = value
+                    row.updated_at = now
+            session.commit()
+
     def get_location_defaults(
         self,
         fallback_zip: str = "42001",
@@ -191,10 +212,13 @@ class DatabaseRepository:
         priority: WatchPriority | None = None,
         manual_max_landed: float | None = None,
         clear_manual_max: bool = False,
+        condition_tiers: list[ConditionTier] | None = None,
+        exclude_keywords: list[str] | None = None,
         add_excludes: list[str] | None = None,
         remove_excludes: list[str] | None = None,
         zip_code: str | None = None,
         radius_miles: int | None = None,
+        active: bool | None = None,
     ) -> WatchConfig | None:
         with self._session() as session:
             row = session.get(WatchRow, watch_id)
@@ -210,7 +234,14 @@ class DatabaseRepository:
                 row.manual_max_landed = manual_max_landed
                 row.pricing_mode = PricingMode.MANUAL_MAX_LANDED.value
 
-            excludes: list[str] = json.loads(row.exclude_keywords_json)
+            if condition_tiers is not None:
+                row.condition_tiers_json = json.dumps([c.value for c in condition_tiers])
+
+            excludes: list[str] = (
+                [kw.strip().lower() for kw in exclude_keywords if kw.strip()]
+                if exclude_keywords is not None
+                else json.loads(row.exclude_keywords_json)
+            )
             if add_excludes:
                 for kw in add_excludes:
                     clean = kw.strip().lower()
@@ -219,12 +250,14 @@ class DatabaseRepository:
             if remove_excludes:
                 to_remove = {kw.strip().lower() for kw in remove_excludes}
                 excludes = [kw for kw in excludes if kw not in to_remove]
-            row.exclude_keywords_json = json.dumps(sorted(excludes))
+            row.exclude_keywords_json = json.dumps(sorted(set(excludes)))
 
             if zip_code is not None:
                 row.zip_code = zip_code
             if radius_miles is not None:
                 row.radius_miles = radius_miles
+            if active is not None:
+                row.active = active
 
             row.updated_at = datetime.now(UTC)
             session.commit()
@@ -240,6 +273,23 @@ class DatabaseRepository:
             row.updated_at = datetime.now(UTC)
             session.commit()
             return True
+
+    def delete_watch(self, watch_id: int) -> bool:
+        """Permanently delete a watch row from SQLite."""
+        with self._session() as session:
+            row = session.get(WatchRow, watch_id)
+            if row is None:
+                return False
+            session.delete(row)
+            session.commit()
+            return True
+
+    def count_watches(self, active_only: bool = False) -> int:
+        with self._session() as session:
+            stmt = select(func.count(WatchRow.id))
+            if active_only:
+                stmt = stmt.where(WatchRow.active.is_(True))
+            return int(session.scalar(stmt) or 0)
 
     def update_watch_poll_state(
         self,
@@ -315,6 +365,58 @@ class DatabaseRepository:
                 )
                 for r in rows
             ]
+
+    def list_sold_comps(
+        self,
+        query_key: str | None = None,
+        *,
+        sources: list[str] | None = None,
+        limit: int = 200,
+    ) -> list[tuple[str, SoldComp]]:
+        """List stored sold comps across all queries or for a single normalized query."""
+        with self._session() as session:
+            stmt = select(SoldCompRow).order_by(SoldCompRow.sold_date.desc()).limit(limit)
+            if query_key:
+                normalized_key = " ".join(query_key.lower().split())
+                stmt = stmt.where(SoldCompRow.query_key == normalized_key)
+            if sources:
+                stmt = stmt.where(SoldCompRow.source.in_(sources))
+            rows = session.scalars(stmt).all()
+            return [
+                (
+                    r.query_key,
+                    SoldComp(
+                        title=r.title,
+                        price=r.price,
+                        shipping_cost=r.shipping_cost,
+                        condition_tier=ConditionTier(r.condition_tier),
+                        sold_date=_ensure_utc(r.sold_date) or datetime.now(UTC),
+                        source=r.source,
+                        local_pickup_only=r.local_pickup_only,
+                        item_url=r.item_url,
+                    ),
+                )
+                for r in rows
+            ]
+
+    def list_sold_comp_queries(self) -> list[tuple[str, int]]:
+        """Return `(query_key, count)` pairs for queries with stored sold comps."""
+        with self._session() as session:
+            stmt = (
+                select(SoldCompRow.query_key, func.count(SoldCompRow.id))
+                .group_by(SoldCompRow.query_key)
+                .order_by(func.count(SoldCompRow.id).desc())
+            )
+            return [(str(key), int(cnt)) for key, cnt in session.execute(stmt).all()]
+
+    def invalidate_cached_comp_stats(self, query_key: str) -> None:
+        """Delete cached comp stats for a query so newly imported comps take effect immediately."""
+        normalized_key = " ".join(query_key.lower().split())
+        with self._session() as session:
+            session.execute(
+                delete(CompStatsCacheRow).where(CompStatsCacheRow.query_key == normalized_key)
+            )
+            session.commit()
 
     def get_cached_comp_stats(
         self,
@@ -693,6 +795,20 @@ class DatabaseRepository:
             session.commit()
             session.refresh(row)
             return self._row_to_feedback_record(row)
+
+    def get_alert_feedback(self, alert_log_id: int) -> AlertFeedbackRecord | None:
+        with self._session() as session:
+            row = session.get(AlertFeedbackRow, alert_log_id)
+            return self._row_to_feedback_record(row) if row is not None else None
+
+    def count_alert_feedback(self, *, labeled_only: bool = False) -> int:
+        with self._session() as session:
+            stmt = select(func.count(AlertFeedbackRow.id))
+            if labeled_only:
+                stmt = stmt.where(
+                    AlertFeedbackRow.feedback.is_not(None) | AlertFeedbackRow.outcome.is_not(None)
+                )
+            return int(session.scalar(stmt) or 0)
 
     def list_alert_feedback(
         self,
