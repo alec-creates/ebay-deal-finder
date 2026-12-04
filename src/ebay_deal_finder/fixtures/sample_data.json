@@ -1,0 +1,235 @@
+{
+  "queries": {
+    "32gb ddr5 6000 cl30 ram": {
+      "sold_comps": [
+        {"title": "G.SKILL Trident Z5 Neo 32GB (2x16GB) DDR5 6000 CL30 Desktop RAM", "price": 98.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 3},
+        {"title": "Corsair Vengeance 32GB 2x16GB DDR5 6000MHz CL30 UDIMM", "price": 94.0, "shipping_cost": 6.0, "condition_tier": "used", "age_days": 5},
+        {"title": "TeamGroup T-Force Delta 32GB DDR5 6000 CL30 Desktop Memory", "price": 90.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 7},
+        {"title": "G.SKILL Flare X5 32GB (2x16GB) DDR5 6000 CL30 EXPO", "price": 96.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 9},
+        {"title": "Corsair Vengeance RGB 32GB DDR5-6000 CL30 Kit", "price": 102.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 12},
+        {"title": "G.SKILL Ripjaws S5 32GB 2x16GB DDR5 6000 CL30 RAM", "price": 92.0, "shipping_cost": 6.0, "condition_tier": "used", "age_days": 14},
+        {"title": "Crucial Pro Overclocking 32GB DDR5 6000 CL30 Kit", "price": 89.0, "shipping_cost": 7.0, "condition_tier": "used", "age_days": 18},
+        {"title": "TeamGroup T-Create Expert 32GB (2x16GB) DDR5 6000 CL30", "price": 95.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 20},
+        {"title": "G.SKILL Trident Z5 32GB DDR5 6000 CL30 Memory Kit", "price": 100.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 22},
+        {"title": "Corsair Dominator Titanium 32GB DDR5 6000 CL30", "price": 105.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 25},
+        {"title": "G.SKILL Flare X5 32GB DDR5 6000 CL30 Used Tested", "price": 93.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 28},
+        {"title": "G.SKILL Trident Z5 32GB DDR5 6000 CL30 Brand New Sealed", "price": 112.0, "shipping_cost": 0.0, "condition_tier": "new", "age_days": 6},
+        {"title": "Corsair Vengeance 32GB DDR5 6000 CL30 New Sealed", "price": 115.0, "shipping_cost": 0.0, "condition_tier": "new", "age_days": 11},
+        {"title": "G.SKILL Trident Z5 32GB DDR5 6000 CL30 BOX ONLY EMPTY", "price": 12.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 4},
+        {"title": "Crucial 16GB DDR5 6000 CL30 Single Stick RAM", "price": 48.0, "shipping_cost": 4.0, "condition_tier": "used", "age_days": 8},
+        {"title": "Corsair 32GB DDR5 6000 CL30 SODIMM Laptop Memory", "price": 95.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 10},
+        {"title": "G.SKILL Trident Z5 32GB DDR5 6000 CL30 UNTESTED FOR PARTS", "price": 32.0, "shipping_cost": 5.0, "condition_tier": "for_parts", "age_days": 5},
+        {"title": "Ultra Rare Collector 32GB DDR5 6000 CL30 RAM Signed", "price": 450.0, "shipping_cost": 15.0, "condition_tier": "used", "age_days": 15}
+      ],
+      "active_listings": [
+        {
+          "item_id": "v1|395001001|0",
+          "title": "G.SKILL Flare X5 32GB (2x16GB) DDR5 6000 CL30 AMD EXPO Desktop RAM",
+          "price": 72.0,
+          "shipping_cost": 5.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE", "BEST_OFFER"],
+          "returns_accepted": true,
+          "seller": {"username": "ky_pc_parts", "feedback_percentage": 99.6, "feedback_score": 412},
+          "item_web_url": "https://www.ebay.com/itm/395001001",
+          "image_url": "https://i.ebayimg.com/images/g/sample-ram-1/s-l500.jpg",
+          "created_minutes_ago": 8
+        },
+        {
+          "item_id": "v1|395001002|0",
+          "title": "Corsair Vengeance 32GB (2x16GB) DDR5 6000 CL30 UDIMM Tested",
+          "price": 62.0,
+          "shipping_cost": 6.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["AUCTION"],
+          "current_bid": 62.0,
+          "bid_count": 4,
+          "unique_bidder_count": 3,
+          "reserve_price_met": true,
+          "ends_in_minutes": 18,
+          "returns_accepted": true,
+          "seller": {"username": "midwest_tech_resale", "feedback_percentage": 99.2, "feedback_score": 185},
+          "item_web_url": "https://www.ebay.com/itm/395001002",
+          "created_minutes_ago": 1400
+        },
+        {
+          "item_id": "v1|395001003|0",
+          "title": "TeamGroup T-Force 32GB 2x16GB DDR5 6000 CL30 Desktop RAM",
+          "price": 98.0,
+          "shipping_cost": 0.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE", "BEST_OFFER"],
+          "returns_accepted": false,
+          "seller": {"username": "fast_flip_99", "feedback_percentage": 95.8, "feedback_score": 18},
+          "item_web_url": "https://www.ebay.com/itm/395001003",
+          "created_minutes_ago": 45
+        },
+        {
+          "item_id": "v1|395001004|0",
+          "title": "G.SKILL Trident Z5 32GB DDR5 6000 CL30 Empty Retail Box Only",
+          "price": 14.0,
+          "shipping_cost": 5.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE"],
+          "returns_accepted": false,
+          "seller": {"username": "box_seller", "feedback_percentage": 98.0, "feedback_score": 50},
+          "item_web_url": "https://www.ebay.com/itm/395001004",
+          "created_minutes_ago": 20
+        }
+      ]
+    },
+    "na miata hardtops": {
+      "sold_comps": [
+        {"title": "1990-1997 NA Mazda Miata OEM Hardtop Classic Red Good Glass", "price": 1750.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 10, "local_pickup_only": true},
+        {"title": "NA Miata MX-5 OEM Hardtop White Complete Factory", "price": 1850.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 16, "local_pickup_only": true},
+        {"title": "1994 Mazda Miata NA Factory OEM Hardtop Black", "price": 1700.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 22, "local_pickup_only": true},
+        {"title": "NA NB Miata OEM Hardtop Mariner Blue Local Pickup", "price": 1900.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 30, "local_pickup_only": true},
+        {"title": "1990-1997 MX-5 Miata Factory Hardtop Silver", "price": 1800.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 35, "local_pickup_only": true},
+        {"title": "NA Miata OEM Hardtop British Racing Green", "price": 1825.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 42, "local_pickup_only": true},
+        {"title": "Mazda Miata 1991 NA Hardtop Red Needs Paint", "price": 1550.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 48, "local_pickup_only": true},
+        {"title": "NA Miata Hardtop OEM Black Complete", "price": 1780.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 55, "local_pickup_only": true},
+        {"title": "1995 MX-5 Miata Hardtop Montego Blue OEM", "price": 1860.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 62, "local_pickup_only": true},
+        {"title": "NA Miata Factory Hardtop Primer Ready", "price": 1650.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 70, "local_pickup_only": true},
+        {"title": "NA Miata Hardtop Side Latch Bracket Kit OEM", "price": 115.0, "shipping_cost": 12.0, "condition_tier": "used", "age_days": 5},
+        {"title": "NA Miata Hardtop Storage Stand Cart & Dust Cover", "price": 140.0, "shipping_cost": 25.0, "condition_tier": "new", "age_days": 9}
+      ],
+      "active_listings": [
+        {
+          "item_id": "v1|395002001|0",
+          "title": "1993 NA Mazda Miata OEM Hardtop Classic Red - Local Pickup Paducah KY",
+          "price": 1350.0,
+          "shipping_cost": 0.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE", "BEST_OFFER"],
+          "local_pickup_only": true,
+          "item_location_zip": "42001",
+          "distance_miles": 6.4,
+          "returns_accepted": false,
+          "seller": {"username": "roadster_garage_ky", "feedback_percentage": 100.0, "feedback_score": 84},
+          "item_web_url": "https://www.ebay.com/itm/395002001",
+          "created_minutes_ago": 12
+        },
+        {
+          "item_id": "v1|395002002|0",
+          "title": "NA Miata OEM Hardtop Black Good Glass Local Pickup Nashville",
+          "price": 1650.0,
+          "shipping_cost": 0.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE"],
+          "local_pickup_only": true,
+          "item_location_zip": "37201",
+          "distance_miles": 138.0,
+          "returns_accepted": false,
+          "seller": {"username": "tn_miata_parts", "feedback_percentage": 99.1, "feedback_score": 210},
+          "item_web_url": "https://www.ebay.com/itm/395002002",
+          "created_minutes_ago": 35
+        },
+        {
+          "item_id": "v1|395002003|0",
+          "title": "NA Miata Hardtop Side Striker Plate & Bracket Hardware Set",
+          "price": 89.0,
+          "shipping_cost": 10.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE"],
+          "returns_accepted": true,
+          "seller": {"username": "parts_bin_auto", "feedback_percentage": 99.5, "feedback_score": 900},
+          "item_web_url": "https://www.ebay.com/itm/395002003",
+          "created_minutes_ago": 15
+        }
+      ]
+    },
+    "arc'teryx atom lt jacket m": {
+      "sold_comps": [
+        {"title": "Arc'teryx Atom LT Hoody Jacket Men's Medium Black", "price": 165.0, "shipping_cost": 10.0, "condition_tier": "used", "age_days": 4},
+        {"title": "Arcteryx Atom LT Jacket Mens Size M Navy", "price": 170.0, "shipping_cost": 8.0, "condition_tier": "used", "age_days": 8},
+        {"title": "Arc'teryx Atom LT Insulated Jacket Medium Olive", "price": 160.0, "shipping_cost": 10.0, "condition_tier": "used", "age_days": 12},
+        {"title": "Arc'teryx Atom LT Jacket Men's M Slate", "price": 175.0, "shipping_cost": 0.0, "condition_tier": "used", "age_days": 15},
+        {"title": "Arcteryx Atom LT Jacket Medium Men's Black Excellent", "price": 180.0, "shipping_cost": 10.0, "condition_tier": "used", "age_days": 19},
+        {"title": "Arc'teryx Atom LT Jacket M Graphite", "price": 155.0, "shipping_cost": 12.0, "condition_tier": "used", "age_days": 24},
+        {"title": "Arc'teryx Atom LT Jacket Men Medium", "price": 168.0, "shipping_cost": 7.0, "condition_tier": "used", "age_days": 30},
+        {"title": "Arcteryx Atom LT Jacket Size M Men's", "price": 172.0, "shipping_cost": 8.0, "condition_tier": "used", "age_days": 35},
+        {"title": "Arc'teryx Atom LT Jacket M Blue", "price": 162.0, "shipping_cost": 10.0, "condition_tier": "used", "age_days": 40},
+        {"title": "Arc'teryx Atom LT Jacket Medium Black", "price": 170.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 46},
+        {"title": "Arc'teryx Atom LT Jacket Men's XL Black", "price": 190.0, "shipping_cost": 10.0, "condition_tier": "used", "age_days": 7}
+      ],
+      "active_listings": [
+        {
+          "item_id": "v1|395003001|0",
+          "title": "Arc'teryx Atom LT Jacket Men's Size M Black - Great Shape",
+          "price": 215.0,
+          "shipping_cost": 10.0,
+          "condition_raw": "Pre-owned",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE", "BEST_OFFER"],
+          "returns_accepted": true,
+          "seller": {"username": "trail_closet", "feedback_percentage": 99.8, "feedback_score": 520},
+          "item_web_url": "https://www.ebay.com/itm/395003001",
+          "created_minutes_ago": 30
+        },
+        {
+          "item_id": "v1|395003002|0",
+          "title": "Arcteryx Atom LT Jacket Mens Medium Olive Green",
+          "price": 230.0,
+          "shipping_cost": 12.0,
+          "condition_raw": "Pre-owned",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE", "BEST_OFFER"],
+          "returns_accepted": true,
+          "seller": {"username": "outdoor_gear_vault", "feedback_percentage": 99.4, "feedback_score": 310},
+          "item_web_url": "https://www.ebay.com/itm/395003002",
+          "created_minutes_ago": 90
+        }
+      ]
+    },
+    "na01-r1-810": {
+      "sold_comps": [
+        {"title": "Genuine Mazda NA01-R1-810 NA Miata Hardtop Latch Assembly OEM", "price": 85.0, "shipping_cost": 8.0, "condition_tier": "used", "age_days": 9},
+        {"title": "OEM Mazda NA01R1810 Miata Latch Assembly 1990-1997", "price": 90.0, "shipping_cost": 7.0, "condition_tier": "used", "age_days": 18},
+        {"title": "Mazda MX-5 Miata NA01-R1-810 Factory Latch", "price": 88.0, "shipping_cost": 10.0, "condition_tier": "used", "age_days": 27},
+        {"title": "1990-1997 Miata NA01-R1-810 OEM Part Tested", "price": 92.0, "shipping_cost": 6.0, "condition_tier": "used", "age_days": 38},
+        {"title": "Mazda NA01-R1-810 Genuine OEM Latch Assembly", "price": 86.0, "shipping_cost": 8.0, "condition_tier": "used", "age_days": 50},
+        {"title": "OEM NA01R1810 Mazda Miata Latch", "price": 95.0, "shipping_cost": 5.0, "condition_tier": "used", "age_days": 65}
+      ],
+      "active_listings": [
+        {
+          "item_id": "v1|395004001|0",
+          "title": "OEM Mazda NA01-R1-810 1990-1997 Miata Latch Assembly Clean",
+          "price": 68.0,
+          "shipping_cost": 7.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["FIXED_PRICE"],
+          "returns_accepted": true,
+          "seller": {"username": "jdm_miata_spares", "feedback_percentage": 99.7, "feedback_score": 640},
+          "item_web_url": "https://www.ebay.com/itm/395004001",
+          "created_minutes_ago": 14
+        },
+        {
+          "item_id": "v1|395004002|0",
+          "title": "Mazda NA01R1810 OEM Latch Assembly Miata NA",
+          "price": 45.0,
+          "shipping_cost": 8.0,
+          "condition_raw": "Used",
+          "condition_tier": "used",
+          "buying_options": ["AUCTION"],
+          "current_bid": 45.0,
+          "bid_count": 2,
+          "unique_bidder_count": 2,
+          "reserve_price_met": true,
+          "ends_in_minutes": 7,
+          "returns_accepted": true,
+          "seller": {"username": "garage_clearout_oh", "feedback_percentage": 98.9, "feedback_score": 95},
+          "item_web_url": "https://www.ebay.com/itm/395004002",
+          "created_minutes_ago": 2800
+        }
+      ]
+    }
+  }
+}
