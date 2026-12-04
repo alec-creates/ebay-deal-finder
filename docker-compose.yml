@@ -1,0 +1,11 @@
+services:
+  ebay-deal-finder:
+    build: .
+    container_name: ebay-deal-finder
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_PATH: /app/data/deal_finder.db
+    volumes:
+      - ./data:/app/data
